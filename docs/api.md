@@ -11,7 +11,7 @@ login screen, set `DEV_USER_EMAIL` in `.env` and requests without a token act as
 | POST | `/auth/register` | Sign up | `{email, password, displayName}` → `{accessToken, user}`; 409 if email taken |
 | POST | `/auth/login` | Sign in | `{email, password}` → `{accessToken, user}` |
 | GET | `/auth/me` | Top bar | `{id, email, name, initials}` |
-| GET | `/projects?search=` | Home | Projects the user is a member of, with `stats`, `completion`, `annotators`, `role` |
+| GET | `/projects?search=` | Home | Projects the user is a member of, with `stats`, `completion` (% of sentences with at least one entity), `annotators`, `role` |
 | GET | `/tokenizers` | Step 1 | `[{value, label, description, available}]` |
 | POST | `/tokenize` | Step 2 | `{tokenizer, sentences:[{id, text}]}` → `{sentences:[{id, tokens}]}`; 503 if the tokenizer is not installed |
 | GET | `/entity-type-catalog` | Step 4 | The 80 guideline types: `{id, code, label, group, color}` |
@@ -42,6 +42,7 @@ login screen, set `DEV_USER_EMAIL` in `.env` and requests without a token act as
 ```
 
 - `tags` holds the mapped tag columns, one per layer; leave it out when the file has none.
+- Each entity type's `nestable` defaults to `true`; the wizard's `nested` field name is accepted too.
 - `nestingRules` is optional. Without it any type may be a parent, and only `nestable` types may be children.
 - Imported tags that break BIOES rules are kept and show red in the grid. Unparseable tags, unknown
   entity types and tags beyond `layers` are rejected with 422 `{unknownTypes, problems}`.

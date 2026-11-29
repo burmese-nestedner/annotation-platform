@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 
 from app.schemas.common import ApiModel, EntityCode, HexColor
 
@@ -44,7 +44,8 @@ class EntityTypeIn(ApiModel):
     label: str = Field(min_length=1, max_length=100)
     group: str | None = Field(default=None, max_length=50)
     color: HexColor = None
-    nestable: bool = False
+    # the wizard sends "nested" and ticks it by default; "nestable" is accepted too
+    nestable: bool = Field(default=True, validation_alias=AliasChoices("nestable", "nested"))
 
 
 class NestingRuleIn(ApiModel):
@@ -77,7 +78,7 @@ class ProjectOut(ApiModel):
     tokenizer: str
     language: str
     stats: ProjectStats
-    completion: int  # % of sentences with at least one saved tag
+    completion: int  # % of sentences with at least one entity (non-O tag)
     annotators: list[MemberOut]
     role: str | None  # current user's role in the project
     created_at: datetime

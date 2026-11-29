@@ -53,6 +53,17 @@ def test_create_payload_normalises() -> None:
     assert _create(mode="flat").layers == 1  # flat is always one layer
 
 
+def test_entity_type_nestable_default_and_wizard_name() -> None:
+    body = _create(
+        entityTypes=[
+            {"code": "PER", "label": "Person"},  # missing -> nestable
+            {"code": "ORG", "label": "Org", "nested": False},  # wizard's field name
+            {"code": "LOC", "label": "Loc", "nestable": False},
+        ]
+    )
+    assert [e.nestable for e in body.entity_types] == [True, False, False]
+
+
 def test_create_payload_rejects_bad_input() -> None:
     with pytest.raises(ValidationError):
         _create(entityTypes=[{"code": "PER", "label": "a"}, {"code": "PER", "label": "b"}])

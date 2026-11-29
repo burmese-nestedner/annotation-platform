@@ -90,10 +90,11 @@ def project_outs(db: Session, projects: Sequence[Project], user: User) -> list[P
         .group_by(Document.project_id),
         ids,
     )
+    # a sentence counts once it has an entity; imported all-O rows do not count
     has_tag = (
         select(Annotation.id)
         .join(Token, Token.id == Annotation.token_id)
-        .where(Token.sentence_id == Sentence.id)
+        .where(Token.sentence_id == Sentence.id, Annotation.prefix != TagPrefix.O)
         .exists()
     )
     annotated = _count_by_project(
@@ -265,7 +266,7 @@ def create_project(body: ProjectCreateIn, db: DbSession, user: CurrentUser) -> P
     codes = {e.code for e in body.entity_types}
     problems = check_import(body.sentences, codes, body.layers)
     if problems:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=problems.detail())
+        raise HTTPException(422, detail=problems.detail())
 
     try:
         project = Project(

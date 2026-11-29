@@ -139,7 +139,7 @@ def _invalid(message: str, errors: list[IssueOut] | None = None) -> HTTPExceptio
     detail: dict = {"message": message}
     if errors is not None:
         detail["errors"] = [e.model_dump(by_alias=True) for e in errors]
-    return HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
+    return HTTPException(422, detail=detail)
 
 
 @router.put("/{batch_id}/annotations", response_model=SaveOut)

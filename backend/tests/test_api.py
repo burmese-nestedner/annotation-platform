@@ -66,9 +66,9 @@ PROJECT = {
     "mode": "nested",
     "layers": 3,
     "entityTypes": [
-        {"code": "FAC_BRIDGE", "label": "Bridge", "color": "#f472b6"},
+        {"code": "FAC_BRIDGE", "label": "Bridge", "color": "#f472b6", "nestable": False},
         {"code": "PER", "label": "Person", "color": "#60a5fa", "nestable": True},
-        {"code": "TITLE", "label": "Honorific", "color": "#60a5fa", "nestable": True},
+        {"code": "TITLE", "label": "Honorific", "color": "#60a5fa", "nested": True},
     ],
     "document": {
         "name": "pilot.csv",
@@ -190,6 +190,16 @@ def test_create_project_and_read_it_back(client: TestClient) -> None:
         f"/api/batches/{bid}/sentences?sentenceId={second['id']}", headers=headers
     ).json()
     assert one["total"] == 1
+
+
+def test_all_o_import_is_not_counted_as_done(client: TestClient) -> None:
+    headers = _login(client)
+    body = {
+        **PROJECT,
+        "sentences": [{"tokens": [{"text": "a", "tags": ["O", "O", "O"]}, {"text": "b"}]}],
+    }
+    created = client.post("/api/projects", json=body, headers=headers).json()
+    assert created["completion"] == 0
 
 
 def test_other_users_cannot_see_the_project(client: TestClient) -> None:
