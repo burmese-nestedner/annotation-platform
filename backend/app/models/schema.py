@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -86,11 +87,12 @@ class Project(TimestampMixin, Base):
     __tablename__ = "projects"
     __table_args__ = (CheckConstraint("num_layers BETWEEN 1 AND 10", name="num_layers_range"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(200), unique=True)
     description: Mapped[str | None] = mapped_column(Text)
     ner_mode: Mapped[NerMode] = mapped_column(_enum(NerMode, "ner_mode"))
     num_layers: Mapped[int] = mapped_column(SmallInteger, server_default="1")
-    tokenizer: Mapped[str] = mapped_column(String(50), server_default="myword")
+    tokenizer: Mapped[str] = mapped_column(String(50), server_default="oppaword")
+    language: Mapped[str] = mapped_column(String(10), server_default="my")
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
@@ -115,6 +117,7 @@ class EntityType(Base):
     group_name: Mapped[str | None] = mapped_column(String(50))  # for result summaries only
     color: Mapped[str | None] = mapped_column(String(9))
     description: Mapped[str | None] = mapped_column(Text)
+    nestable: Mapped[bool] = mapped_column(server_default=false())  # may sit inside another span
 
 
 class EntityTypeCatalog(TimestampMixin, Base):
@@ -128,6 +131,7 @@ class EntityTypeCatalog(TimestampMixin, Base):
     code: Mapped[str] = mapped_column(String(50), unique=True)
     label: Mapped[str] = mapped_column(String(100))
     group_name: Mapped[str | None] = mapped_column(String(50))
+    color: Mapped[str | None] = mapped_column(String(9))
     description: Mapped[str | None] = mapped_column(Text)
 
 

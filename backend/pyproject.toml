@@ -6,10 +6,11 @@ requires-python = ">=3.10"
 dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
-  "sqlalchemy>=2.0",
+  "sqlalchemy>=2.0.30",  # insert().returning(sort_by_parameter_order=True)
   "alembic>=1.13",
   "psycopg[binary]>=3.2",
   "pydantic-settings>=2.4",
+  "pyjwt>=2.8",
 ]
 
 [project.optional-dependencies]

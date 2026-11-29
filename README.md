@@ -57,6 +57,9 @@ Set in `.env` at the project root.
 | `DATABASE_URL` | Supabase Session pooler URL, starting with `postgresql+psycopg://` and ending with `?sslmode=require` |
 | `JWT_SECRET` | Secret key for login tokens |
 | `CORS_ORIGINS` | Allowed frontend origins, e.g. `["http://localhost:5173"]` |
+| `DEV_USER_EMAIL` | Development only: requests without a login token act as this user |
+| `OPPAWORD_ENTRYPOINT` | oppaWord function as `package.module:function` |
+| `TEST_DATABASE_URL` | Throwaway database for the API tests (they empty its tables) |
 
 ### Development
 ```bash
@@ -83,6 +86,10 @@ ruff format .
 ```bash
 cd backend && pytest
 ```
+API tests (`tests/test_api.py`) run only when `TEST_DATABASE_URL` points to a migrated,
+throwaway PostgreSQL. CI sets it. Never point it at Supabase.
+
+The endpoint list is in [docs/api.md](docs/api.md).
 
 ### Build
 ```bash
