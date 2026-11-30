@@ -192,6 +192,7 @@ frontend/dist/
 data/
 *.conll
 !tests/fixtures/*.conll
+!backend/scripts/seed/*.conll
 checkpoints/
 
 # OS / editors
