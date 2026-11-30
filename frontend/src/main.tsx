@@ -1,6 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { AuthProvider, RequireAuth } from "./components/auth/AuthContext";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
 import { AllCommunityModule, ModuleRegistry } from "ag-grid-community";
 import GridDemo from "./pages/GridDemo";
 import ProjectLayout from "./components/layout/ProjectLayout";
@@ -22,24 +25,36 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/projects/new" element={<NewProjectLayout />}>
-          <Route index element={<CreateProjectPage />} />
-          <Route path="tokenize" element={<TokenizeStepPage />} />
-          <Route path="column-map" element={<ColumnMapStepPage />} />
-          <Route path="entities" element={<EntitiesStepPage />} />
-          <Route path="batches" element={<BatchesStepPage />} />
-          <Route path="review" element={<ReviewStepPage />} />
-          <Route path="*" element={<ComingSoon />} />
-        </Route>
-        <Route path="/projects/:projectId" element={<ProjectLayout />}>
-          <Route index element={<Navigate to="annotation" replace />} />
-          <Route path="annotation" element={<AnnotationPage />} />
-          <Route path="*" element={<ComingSoon />} />
-        </Route>
-        <Route path="/grid-demo" element={<GridDemo />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Outlet />
+              </RequireAuth>
+            }
+          >
+            <Route path="/" element={<HomePage />} />
+            <Route path="/projects/new" element={<NewProjectLayout />}>
+              <Route index element={<CreateProjectPage />} />
+              <Route path="tokenize" element={<TokenizeStepPage />} />
+              <Route path="column-map" element={<ColumnMapStepPage />} />
+              <Route path="entities" element={<EntitiesStepPage />} />
+              <Route path="batches" element={<BatchesStepPage />} />
+              <Route path="review" element={<ReviewStepPage />} />
+              <Route path="*" element={<ComingSoon />} />
+            </Route>
+            <Route path="/projects/:projectId" element={<ProjectLayout />}>
+              <Route index element={<Navigate to="annotation" replace />} />
+              <Route path="annotation" element={<AnnotationPage />} />
+              <Route path="*" element={<ComingSoon />} />
+            </Route>
+          </Route>
+          <Route path="/grid-demo" element={<GridDemo />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );

@@ -3,16 +3,18 @@ import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { AnnotateIcon, Menu } from "../icons";
 import { Button } from "@/components/ui/button";
-import { getProject, MOCK_USER } from "../../data/mockProjects";
+import { getProject } from "../../data/mockProjects";
+import { useAuth } from "@/components/auth/AuthContext";
 
 export default function ProjectLayout() {
   const { projectId = "" } = useParams();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, signOut } = useAuth();
   useEffect(() => setMenuOpen(false), [pathname]);
 
   const project = getProject(projectId);
-  if (!project) return <Navigate to="/" replace />;
+  if (!project || !user) return <Navigate to="/" replace />;
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -21,7 +23,8 @@ export default function ProjectLayout() {
       )}
       <Sidebar
         project={project}
-        user={MOCK_USER}
+        user={{ ...user, role: "owner" }} // phase 1: the owner is the only annotator
+        onSignOut={signOut}
         openIaa={2}
         openAdjudication={3}
         className={`fixed inset-y-0 left-0 z-40 transition-transform md:static md:translate-x-0 ${
