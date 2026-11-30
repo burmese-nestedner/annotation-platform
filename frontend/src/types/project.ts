@@ -24,5 +24,5 @@ export interface Project {
 export interface User {
   name: string;
   initials: string;
-  role: string;
+  role?: string; // project role; not shown where there is no project
 }

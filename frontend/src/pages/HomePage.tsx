@@ -5,10 +5,12 @@ import { CircleCheck, Plus, X } from "../components/icons";
 import ProjectCard from "../components/projects/ProjectCard";
 import { Button } from "@/components/ui/button";
 import SearchInput from "@/components/ui/SearchInput";
-import { MOCK_PROJECTS, MOCK_USER } from "../data/mockProjects";
+import { MOCK_PROJECTS } from "../data/mockProjects";
+import { useAuth } from "@/components/auth/AuthContext";
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const created = (useLocation().state as { createdProject?: string } | null)?.createdProject;
   const [query, setQuery] = useState("");
 
@@ -19,7 +21,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <TopBar user={MOCK_USER} />
+      {user && <TopBar user={user} onSignOut={signOut} />}
       <main className="mx-auto max-w-[var(--content-max-width)] px-4 py-5 sm:px-8 sm:py-7">
         <div className="mb-5 flex flex-wrap items-center gap-3.5">
           <h1 className="min-w-0 flex-1 basis-full text-[24px] sm:basis-0 font-bold leading-[22.5px]">Projects</h1>

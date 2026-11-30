@@ -6,6 +6,8 @@ export {
   ChevronDown,
   CircleAlert,
   CircleCheck,
+  Eye,
+  EyeOff,
   House,
   Menu,
   LogOut,

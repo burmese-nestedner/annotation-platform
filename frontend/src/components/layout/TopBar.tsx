@@ -25,7 +25,7 @@ export default function TopBar({ user, onSignOut }: TopBarProps) {
           <Avatar initials={user.initials} tone="primary" size={30} className="border-0 text-[11px]" />
           <div className="hidden flex-col sm:flex">
             <span className="text-[12px] font-semibold leading-[14.4px]">{user.name}</span>
-            <span className="text-[10px] capitalize leading-[15px] text-primary">{user.role}</span>
+            {user.role && <span className="text-[10px] capitalize leading-[15px] text-primary">{user.role}</span>}
           </div>
         </div>
         <Button

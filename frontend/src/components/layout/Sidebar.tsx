@@ -12,12 +12,13 @@ interface SidebarProps {
   openIaa?: number;
   openAdjudication?: number;
   className?: string;
+  onSignOut?: () => void;
 }
 
 const ICON = { size: 15, strokeWidth: 1.5 } as const;
 const LABEL = "block text-[9px] font-semibold uppercase tracking-[0.81px] text-muted-foreground";
 
-export default function Sidebar({ project, user, openIaa, openAdjudication, className }: SidebarProps) {
+export default function Sidebar({ project, user, openIaa, openAdjudication, className, onSignOut }: SidebarProps) {
   const base = `/projects/${project.id}`;
   return (
     <aside className={cn("flex h-full w-[var(--sidebar-width)] shrink-0 flex-col border-r bg-white", className)}>
@@ -65,9 +66,17 @@ export default function Sidebar({ project, user, openIaa, openAdjudication, clas
         <Avatar initials={user.initials} size={28} className="border-0" />
         <div className="flex flex-1 flex-col leading-[1.3]">
           <span className="text-[11px] font-bold">{user.name}</span>
-          <span className="text-[10px] capitalize text-primary">{user.role}</span>
+          {user.role && <span className="text-[10px] capitalize text-primary">{user.role}</span>}
         </div>
-        <LogOut size={14} strokeWidth={1.5} color="var(--muted-foreground)" />
+        <button
+          type="button"
+          onClick={onSignOut}
+          aria-label="Sign out"
+          title="Sign out"
+          className="rounded-4 p-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <LogOut size={14} strokeWidth={1.5} color="var(--muted-foreground)" />
+        </button>
       </div>
     </aside>
   );
