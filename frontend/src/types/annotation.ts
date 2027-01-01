@@ -7,6 +7,7 @@ export interface EntityType {
 }
 
 export interface TokenRow {
+  id?: number; // token id in the database (missing in demo data)
   text: string;
   tags: string[];
 }

@@ -58,7 +58,7 @@ export default function ProjectCard({ project, onOpen }: ProjectCardProps) {
       <div className="flex items-center">
         <div className="flex items-center gap-1">
           <AvatarStack people={project.annotators} />
-          <span className="pl-1.5 text-[11px] leading-[16.5px] text-muted-foreground">{count} annotators</span>
+          <span className="pl-1.5 text-[11px] leading-[16.5px] text-muted-foreground">{count} {count === 1 ? "annotator" : "annotators"}</span>
         </div>
       </div>
     </article>

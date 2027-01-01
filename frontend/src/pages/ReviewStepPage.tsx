@@ -1,8 +1,29 @@
+import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { isAxiosError } from "axios";
+import { errorMessage } from "@/api/client";
+import { addCatalogType, createProject } from "@/api/projects";
+import { buildImport } from "@/utils/buildImport";
 import { useNewProject } from "@/components/projects/NewProjectContext";
 import WizardFooter from "@/components/projects/WizardFooter";
 import { ANNOTATION_MODES, LANGUAGE_OPTIONS, NO_TOKENIZER, TOKENIZER_OPTIONS } from "@/data/createProject";
 import { NOT_MAPPED, mappingTargets } from "@/utils/columnMap";
+
+/** 422 from create: import problems ({message, unknownTypes, problems}) or field errors (a list). */
+function createError(err: unknown): string {
+  if (isAxiosError(err) && err.response?.status === 422) {
+    const detail = (err.response.data as { detail?: unknown })?.detail;
+    if (Array.isArray(detail)) return String(detail[0]?.msg ?? "Some project settings are not valid.");
+    if (detail && typeof detail === "object") {
+      const d = detail as { message?: string; unknownTypes?: string[]; problems?: string[] };
+      const parts = [d.message ?? "The file cannot be imported."];
+      if (d.unknownTypes?.length) parts.push(`Add these entity types on step 4: ${d.unknownTypes.join(", ")}.`);
+      if (d.problems?.length) parts.push(d.problems.slice(0, 3).join("; "));
+      return parts.join(" ");
+    }
+  }
+  return errorMessage(err, "Could not create the project. Please try again.");
+}
 
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
@@ -19,7 +40,9 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
 
 export default function ReviewStepPage() {
   const navigate = useNavigate();
-  const { form, table, mapping, entities, layers } = useNewProject();
+  const { form, table, mapping, entities, customTypes, layers, sentences, pipes } = useNewProject();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   if (!table || !form.file) return <Navigate to="/projects/new" replace />;
 
@@ -32,9 +55,53 @@ export default function ReviewStepPage() {
   const targets = mappingTargets(form.mode);
   const mapped = Object.values(mapping).filter((t) => t !== NOT_MAPPED && targets.includes(t)).length;
 
-  const create = () => {
-    // TODO: POST to the projects API once the backend exists
-    navigate("/", { state: { createdProject: form.name.trim() } });
+  const create = async () => {
+    if (!form.file || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const layerCount = nested ? layers : 1;
+      const data = await buildImport({
+        file: form.file,
+        mode: form.mode,
+        layers: layerCount,
+        mapping,
+        tokenizer: form.tokenizer,
+        sentences: sentences ?? [],
+        pipes,
+      });
+      if (data.sentences.length === 0) throw new Error("No sentences to import.");
+      // custom types created on step 4 join the shared catalog (already there = fine)
+      for (const t of customTypes.filter((c) => entities.some((e) => e.code === c.code))) {
+        await addCatalogType({ code: t.code, label: t.label, color: t.color }).catch((err) => {
+          if (!isAxiosError(err) || err.response?.status !== 409) throw err;
+        });
+      }
+      const columnMapping = Object.fromEntries(
+        Object.entries(mapping).filter(([, t]) => t !== NOT_MAPPED && targets.includes(t)),
+      );
+      await createProject({
+        name: form.name.trim(),
+        description: form.description.trim() || undefined,
+        language: form.language,
+        tokenizer: form.tokenizer,
+        mode: nested ? "nested" : "flat",
+        layers: layerCount,
+        entityTypes: entities.map((e) => ({
+          code: e.code,
+          label: e.label,
+          group: e.group ?? null,
+          color: e.color,
+          nestable: e.nested,
+        })),
+        document: { name: form.file.name, format: data.format, columnMapping },
+        sentences: data.sentences,
+      });
+      navigate("/", { state: { createdProject: form.name.trim() } });
+    } catch (err) {
+      setError(err instanceof Error && !isAxiosError(err) ? err.message : createError(err));
+      setBusy(false);
+    }
   };
 
   return (
@@ -71,9 +138,19 @@ export default function ReviewStepPage() {
               ))}
             </div>
           </section>
+          {error && (
+            <p role="alert" className="rounded-8 border border-destructive bg-destructive/5 px-4 py-3 text-[12px] leading-[18px] text-destructive">
+              {error}
+            </p>
+          )}
         </div>
       </main>
-      <WizardFooter onBack={() => navigate("/projects/new/batches")} onNext={create} nextLabel="Create Project" />
+      <WizardFooter
+        onBack={busy ? undefined : () => navigate("/projects/new/batches")}
+        onNext={create}
+        nextDisabled={busy}
+        nextLabel={busy ? "Creating…" : "Create Project"}
+      />
     </>
   );
 }

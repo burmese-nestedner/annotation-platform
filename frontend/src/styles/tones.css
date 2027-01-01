@@ -35,3 +35,15 @@
 .tone-green {
   --tone-color: var(--color-green);
 }
+
+.tone-orange {
+  --tone-color: var(--color-orange);
+}
+
+.tone-slate {
+  --tone-color: var(--color-slate);
+}
+
+.tone-fuchsia {
+  --tone-color: var(--color-fuchsia);
+}
