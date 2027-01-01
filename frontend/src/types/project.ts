@@ -3,22 +3,24 @@ import type { Tone } from "../components/ui/tone";
 export type NerMode = "flat" | "nested";
 
 export interface Annotator {
-  id: string;
+  id: number;
   name: string;
   initials: string;
   tone: Tone;
 }
 
 export interface Project {
-  id: string;
+  id: number;
   name: string;
   mode: NerMode;
   layers: number;
   tokenizer: string;
+  language: string;
   description: string;
   stats: { sentences: number; batches: number; entityTypes: number };
   completion: number;
   annotators: Annotator[];
+  role: string | null; // current user's role in the project
 }
 
 export interface User {

@@ -3,8 +3,10 @@ import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { AnnotateIcon, Menu } from "../icons";
 import { Button } from "@/components/ui/button";
-import { getProject } from "../../data/mockProjects";
 import { useAuth } from "@/components/auth/AuthContext";
+import { errorMessage } from "@/api/client";
+import { getProject, toProject } from "@/api/projects";
+import type { Project } from "@/types/project";
 
 export default function ProjectLayout() {
   const { projectId = "" } = useParams();
@@ -13,8 +15,43 @@ export default function ProjectLayout() {
   const { user, signOut } = useAuth();
   useEffect(() => setMenuOpen(false), [pathname]);
 
-  const project = getProject(projectId);
-  if (!project || !user) return <Navigate to="/" replace />;
+  const id = Number(projectId);
+  const [project, setProject] = useState<Project | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    if (!Number.isInteger(id) || id <= 0) {
+      setMissing(true);
+      return;
+    }
+    let live = true;
+    setProject(null);
+    setLoadError("");
+    getProject(id)
+      .then((p) => live && setProject(toProject(p)))
+      .catch((err) => {
+        if (!live) return;
+        const status = (err as { response?: { status?: number } }).response?.status;
+        if (status === 404 || status === 403) setMissing(true);
+        else setLoadError(errorMessage(err, "Could not load the project."));
+      });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  if (missing || !user) return <Navigate to="/" replace />;
+  if (!project) {
+    return (
+      <p
+        role={loadError ? "alert" : "status"}
+        className={`p-8 text-center text-[13px] ${loadError ? "text-destructive" : "text-muted-foreground"}`}
+      >
+        {loadError || "Loading project…"}
+      </p>
+    );
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -23,10 +60,8 @@ export default function ProjectLayout() {
       )}
       <Sidebar
         project={project}
-        user={{ ...user, role: "owner" }} // phase 1: the owner is the only annotator
+        user={{ ...user, role: project.role ?? undefined }}
         onSignOut={signOut}
-        openIaa={2}
-        openAdjudication={3}
         className={`fixed inset-y-0 left-0 z-40 transition-transform md:static md:translate-x-0 ${
           menuOpen ? "translate-x-0" : "-translate-x-full"
         }`}

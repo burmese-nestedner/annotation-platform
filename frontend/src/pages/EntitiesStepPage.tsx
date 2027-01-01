@@ -6,7 +6,9 @@ import { useNewProject, type ProjectEntity } from "@/components/projects/NewProj
 import WizardFooter from "@/components/projects/WizardFooter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ENTITY_COLORS, ENTITY_TYPE_CATALOG, type EntityTypeOption } from "@/data/entityTypes";
+import { ENTITY_COLORS, type EntityTypeOption } from "@/data/entityTypes";
+import { errorMessage } from "@/api/client";
+import { listCatalog } from "@/api/projects";
 import { cn } from "@/lib/utils";
 import { MAX_LAYERS, mappedLayerCount } from "@/utils/columnMap";
 
@@ -123,7 +125,32 @@ export default function EntitiesStepPage() {
   const [submitted, setSubmitted] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const catalog = useMemo(() => [...ENTITY_TYPE_CATALOG, ...customTypes], [customTypes]);
+  const [shared, setShared] = useState<EntityTypeOption[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  useEffect(() => {
+    let live = true;
+    listCatalog()
+      .then(
+        (rows) =>
+          live &&
+          setShared(
+            rows.map((r, i) => ({
+              code: r.code,
+              label: r.label,
+              group: r.group,
+              color: r.color ?? ENTITY_COLORS[i % ENTITY_COLORS.length],
+            })),
+          ),
+      )
+      .catch((err) => live && setCatalogError(errorMessage(err, "Could not load the entity type catalog.")));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const catalog = useMemo(() => {
+    const codes = new Set(shared.map((o) => o.code));
+    return [...shared, ...customTypes.filter((c) => !codes.has(c.code))];
+  }, [shared, customTypes]);
   const selected = useMemo(() => new Set(entities.map((e) => e.code)), [entities]);
   // layers the file already has tag columns for (step 3); the project needs at least these
   const mappedLayers = mappedLayerCount(mapping, form.mode);
@@ -210,6 +237,11 @@ export default function EntitiesStepPage() {
                 </div>
               ))}
             </div>
+            {catalogError && (
+              <p role="alert" className="mt-2 text-[11px] leading-[16.5px] text-destructive">
+                {catalogError}
+              </p>
+            )}
             {showError && (
               <p role="alert" className="mt-2 text-[11px] leading-[16.5px] text-destructive">
                 Add at least one entity type.

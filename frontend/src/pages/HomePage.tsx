@@ -1,23 +1,43 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import TopBar from "../components/layout/TopBar";
 import { CircleCheck, Plus, X } from "../components/icons";
 import ProjectCard from "../components/projects/ProjectCard";
 import { Button } from "@/components/ui/button";
 import SearchInput from "@/components/ui/SearchInput";
-import { MOCK_PROJECTS } from "../data/mockProjects";
 import { useAuth } from "@/components/auth/AuthContext";
+import { errorMessage } from "@/api/client";
+import { listProjects, toProject } from "@/api/projects";
+import type { Project } from "@/types/project";
 
 export default function HomePage() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const created = (useLocation().state as { createdProject?: string } | null)?.createdProject;
   const [query, setQuery] = useState("");
+  const [all, setAll] = useState<Project[] | null>(null); // null = loading
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    listProjects()
+      .then((rows) => live && setAll(rows.map(toProject)))
+      .catch((err) => live && setLoadError(errorMessage(err, "Could not load projects.")));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const projects = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return MOCK_PROJECTS.filter((p) => p.name.toLowerCase().includes(q));
-  }, [query]);
+    return (all ?? []).filter((p) => p.name.toLowerCase().includes(q));
+  }, [all, query]);
+
+  let notice = "";
+  if (loadError) notice = loadError;
+  else if (all === null) notice = "Loading projects…";
+  else if (all.length === 0) notice = "No projects yet. Create one with New Project.";
+  else if (projects.length === 0) notice = `No projects match "${query.trim()}".`;
 
   return (
     <div className="min-h-screen bg-white">
@@ -43,8 +63,7 @@ export default function HomePage() {
           >
             <CircleCheck size={16} strokeWidth={1.75} className="shrink-0 text-primary" />
             <span className="min-w-0 flex-1">
-              Project <b className="font-semibold">{created}</b> created. (Mock only: it is not saved until the API
-              exists.)
+              Project <b className="font-semibold">{created}</b> created.
             </span>
             <button
               type="button"
@@ -55,6 +74,16 @@ export default function HomePage() {
               <X size={14} strokeWidth={1.75} />
             </button>
           </div>
+        )}
+        {notice && (
+          <p
+            role={loadError ? "alert" : "status"}
+            className={`rounded-10 border border-dashed px-4 py-8 text-center text-[13px] ${
+              loadError ? "border-destructive text-destructive" : "border-border text-muted-foreground"
+            }`}
+          >
+            {notice}
+          </p>
         )}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {projects.map((p) => (
